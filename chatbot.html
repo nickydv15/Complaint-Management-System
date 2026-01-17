@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Complaint Management System with Chatbot</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .chat-container {
+            height: 500px;
+            overflow-y: auto;
+            scroll-behavior: smooth;
+        }
+        .typing-indicator::after {
+            content: '...';
+            animation: typing 1.5s infinite;
+        }
+        @keyframes typing {
+            0% { content: '.'; }
+            33% { content: '..'; }
+            66% { content: '...'; }
+        }
+        .ticket-card {
+            transition: all 0.3s ease;
+        }
+        .ticket-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body class="bg-gray-100">
+    <div class="container mx-auto px-4 py-8">
+        <div class="flex flex-col md:flex-row gap-8">
+            <!-- Complaint Form Section -->
+            <div class="w-full md:w-1/2 bg-white rounded-lg shadow-md p-6">
+                <h1 class="text-2xl font-bold text-gray-800 mb-6">Complaint Management System</h1>
+                
+                <div class="mb-6">
+                    <h2 class="text-xl font-semibold text-gray-700 mb-4">Submit a New Complaint</h2>
+                    <form id="complaintForm" class="space-y-4">
+                        <div>
+                            <label for="name" class="block text-sm font-medium text-gray-700">Your Name</label>
+                            <input type="text" id="name" name="name" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                        </div>
+                        
+                        <div>
+                            <label for="email" class="block text-sm font-medium text-gray-700">Email</label>
+                            <input type="email" id="email" name="email" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                        </div>
+                        
+                        <div>
+                            <label for="category" class="block text-sm font-medium text-gray-700">Category</label>
+                            <select id="category" name="category" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                                <option value="service">Service Issue</option>
+                                <option value="product">Product Complaint</option>
+                                <option value="billing">Billing Problem</option>
+                                <option value="delivery">Delivery Issue</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label for="priority" class="block text-sm font-medium text-gray-700">Priority</label>
+                            <select id="priority" name="priority" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                                <option value="low">Low</option>
+                                <option value="medium" selected>Medium</option>
+                                <option value="high">High</option>
+                                <option value="critical">Critical</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label for="description" class="block text-sm font-medium text-gray-700">Description</label>
+                            <textarea id="description" name="description" rows="4" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"></textarea>
+                        </div>
+                        
+                        <button type="submit" class="w-full bg-indigo-600 text-white py-2 px-4 rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
+                            Submit Complaint
+                        </button>
+                    </form>
+                </div>
+                
+                <div id="ticketSection" class="hidden">
+                    <h2 class="text-xl font-semibold text-gray-700 mb-4">Your Ticket</h2>
+                    <div id="ticketDisplay" class="bg-gray-50 p-4 rounded-md border border-gray-200">
+                        <!-- Ticket will be displayed here -->
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Chatbot Section -->
+            <div class="w-full md:w-1/2 bg-white rounded-lg shadow-md p-6">
+                <h2 class="text-xl font-semibold text-gray-700 mb-4">Complaint Assistant Chatbot</h2>
+                
+                <div class="chat-container bg-gray-50 rounded-lg p-4 mb-4 border border-gray-200" id="chatbotMessages">
+                    <div class="chat-message bot-message mb-3">
+                        <div class="flex items-start">
+                            <div class="flex-shrink-0 bg-indigo-100 rounded-full p-2">
+                                <img src="https://placehold.co/40x40" alt="Chatbot avatar - friendly robotic face with blue accents" class="h-6 w-6 rounded-full">
+                            </div>
+                            <div class="ml-3">
+                                <div class="text-sm font-medium text-gray-900">Complaint Assistant</div>
+                                <div class="mt-1 text-sm text-gray-700">
+                                    Hello! I'm here to help you with your complaint. Would you like to:<br>
+                                    1. Submit a new complaint<br>
+                                    2. Check status of existing complaint<br>
+                                    3. Get general help<br>
+                                    Please type your choice (1-3).
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="flex">
+                    <input type="text" id="userInput" placeholder="Type your message here..." class="flex-1 border border-gray-300 rounded-l-md py-2 px-4 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                    <button id="sendMessage" class="bg-indigo-600 text-white py-2 px-4 rounded-r-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
+                        Send
+                    </button>
+                </div>
+                
+                <div id="quickReplies" class="mt-2 flex flex-wrap gap-2 hidden">
+                    <!-- Quick reply buttons will appear here -->
+                </div>
+            </div>
+        </div>
+        
+        <!-- Ticket History Section -->
+        <div class="mt-8 bg-white rounded-lg shadow-md p-6">
+            <h2 class="text-xl font-semibold text-gray-700 mb-4">Your Complaint History</h2>
+            <div id="ticketHistory" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- Sample tickets - these would be loaded from backend in real app -->
+                <div class="ticket-card bg-gray-50 p-4 rounded-md border border-gray-200">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <span class="inline-block px-2 py-1 text-xs font-semibold leading-tight text-green-800 bg-green-100 rounded-full">Resolved</span>
+                            <h3 class="mt-1 font-medium text-gray-900">#CMS-2023-0042</h3>
+                            <p class="text-sm text-gray-600">Billing Problem</p>
+                        </div>
+                        <span class="text-xs text-gray-500">Oct 12, 2023</span>
+                    </div>
+                    <p class="mt-2 text-sm text-gray-700">Incorrect charges on my last invoice</p>
+                </div>
+                
+                <div class="ticket-card bg-gray-50 p-4 rounded-md border border-gray-200">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <span class="inline-block px-2 py-1 text-xs font-semibold leading-tight text-yellow-800 bg-yellow-100 rounded-full">In Progress</span>
+                            <h3 class="mt-1 font-medium text-gray-900">#CMS-2023-0048</h3>
+                            <p class="text-sm text-gray-600">Service Issue</p>
+                        </div>
+                        <span class="text-xs text-gray-500">Nov 5, 2023</span>
+                    </div>
+                    <p class="mt-2 text-sm text-gray-700">Service technician didn't arrive</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const chatbotMessages = document.getElementById('chatbotMessages');
+            const userInput = document.getElementById('userInput');
+            const sendMessage = document.getElementById('sendMessage');
+            const quickReplies = document.getElementById('quickReplies');
+            const complaintForm = document.getElementById('complaintForm');
+            const ticketSection = document.getElementById('ticketSection');
+            const ticketDisplay = document.getElementById('ticketDisplay');
+            
+            let chatState = 'initial'; // Tracks where we are in the conversation
+            let currentComplaint = {}; // Stores complaint data during chatbot collection
+            
+            // Helper function to add a message to the chat
+            function addMessage(sender, text, isTyping = false) {
+                const messageDiv = document.createElement('div');
+                messageDiv.className = chat-message ${sender}-message mb-3;
+                
+                const messageContent = `
+                    <div class="flex items-start">
+                        <div class="flex-shrink-0 ${sender === 'bot' ? 'bg-indigo-100' : 'bg-gray-200'} rounded-full p-2">
+                            <img src="https://placehold.co/40x40" alt="${sender === 'bot' ? 'Chatbot avatar' : 'User avatar'}" class="h-6 w-6 rounded-full">
+                        </div>
+                        <div class="ml-3">
+                            <div class="text-sm font-medium text-gray-900">${sender === 'bot' ? 'Complaint Assistant' : 'You'}</div>
+                            <div class="mt-1 text-sm text-gray-700 ${isTyping ? 'typing-indicator' : ''}">${text}</div>
+                        </div>
+                    </div>
+                `;
+                
+                messageDiv.innerHTML = messageContent;
+                chatbotMessages.appendChild(messageDiv);
+                chatbotMessages.scrollTop = chatbotMessages.scrollHeight;
+                
+                if (isTyping) {
+                    return new Promise(resolve => {
+                        setTimeout(() => {
+                            messageDiv.querySelector('.typing-indicator').classList.remove('typing-indicator');
+                            messageDiv.querySelector('.typing-indicator').textContent = text;
+                            resolve();
+                        }, 1500);
+                    });
+                }
+            }
+            
+            // Helper function to show quick reply buttons
+            function showQuickReplies(options) {
+                quickReplies.innerHTML = '';
+                quickReplies.classList.remove('hidden');
+                
+                options.forEach(option => {
+                    const button = document.createElement('button');
+                    button.textContent = option.text;
+                    button.className = 'bg-gray-200 hover:bg-gray-300 text-gray-800 py-1 px-3 rounded-md text-sm';
+                    button.addEventListener('click', () => {
+                        quickReplies.classList.add('hidden');
+                        handleUserInput(option.text);
+                    });
+                    quickReplies.appendChild(button);
+                });
+            }
+            
+            // Handle user input
+            async function handleUserInput(input) {
+                if (!input.trim()) return;
+                
+                // Add user message to chat
+                await addMessage('user', input);
+                userInput.value = '';
+                
+                // Bot processing
+                await addMessage('bot', '', true); // Show typing indicator
+                
+                // Process based on current state
+                switch(chatState) {
+                    case 'initial':
+                        if (input.includes('1') || input.toLowerCase().includes('new complaint')) {
+                            await addMessage('bot', "Let's create a new complaint. What is your name?");
+                            chatState = 'getting_name';
+                        } else if (input.includes('2') || input.toLowerCase().includes('status')) {
+                            await addMessage('bot', "To check your complaint status, please enter your ticket number:");
+                            chatState = 'checking_status';
+                        } else if (input.includes('3') || input.toLowerCase().includes('help')) {
+                            await addMessage('bot', "I can help you with:<br>1. Filing complaints<br>2. Checking complaint status<br>3. Answering FAQs<br>What would you like help with?");
+                            showQuickReplies([
+                                {text: 'Filing complaints'},
+                                {text: 'Checking status'},
+                                {text: 'FAQs'}
+                            ]);
+                        } else {
+                            await addMessage('bot', "I'm sorry, I didn't understand that. Please choose:<br>1. New complaint<br>2. Check status<br>3. General help");
+                            showQuickReplies([
+                                {text: 'New complaint'},
+                                {text: 'Check status'},
+                                {text: 'General help'}
+                            ]);
+                        }
+                        break;
+                        
+                    case 'getting_name':
+                        currentComplaint.name = input;
+                        await addMessage('bot', Thanks, ${input}. What's your email address?);
+                        chatState = 'getting_email';
+                        break;
+                        
+                    case 'getting_email':
+                        if (input.includes('@') && input.includes('.')) {
+                            currentComplaint.email = input;
+                            await addMessage('bot', What category does your complaint fall under?, true);
+                            await addMessage('bot', Please choose:<br>1. Service Issue<br>2. Product Complaint<br>3. Billing Problem<br>4. Delivery Issue<br>5. Other);
+                            showQuickReplies([
+                                {text: 'Service Issue'},
+                                {text: 'Product Complaint'},
+                                {text: 'Billing Problem'},
+                                {text: 'Delivery Issue'},
+                                {text: 'Other'}
+                            ]);
+                            chatState = 'getting_category';
+                        } else {
+                            await addMessage('bot', "That doesn't look like a valid email. Please enter your email address:");
+                        }
+                        break;
+                        
+                    case 'getting_category':
+                        currentComplaint.category = input;
+                        await addMessage('bot', How urgent is this issue?, true);
+                        await addMessage('bot', Please choose priority:<br>1. Low (respond within 3 days)<br>2. Medium (respond within 24 hours)<br>3. High (respond within 4 hours)<br>4. Critical (respond immediately));
+                        showQuickReplies([
+                            {text: 'Low'},
+                            {text: 'Medium'},
+                            {text: 'High'},
+                            {text: 'Critical'}
+                        ]);
+                        chatState = 'getting_priority';
+                        break;
+                        
+                    case 'getting_priority':
+                        currentComplaint.priority = input;
+                        await addMessage('bot', Please describe your complaint in detail:);
+                        chatState = 'getting_description';
+                        break;
+                        
+                    case 'getting_description':
+                        currentComplaint.description = input;
+                        // Generate ticket
+                        const ticketNumber = 'CMS-' + new Date().getFullYear() + '-' + Math.floor(1000 + Math.random() * 9000);
+                        
+                        await addMessage('bot', Thank you for your complaint. Here's your ticket information:, true);
+                        await addMessage('bot', `
+                            <strong>Ticket #:</strong> ${ticketNumber}<br>
+                            <strong>Name:</strong> ${currentComplaint.name}<br>
+                            <strong>Category:</strong> ${currentComplaint.category}<br>
+                            <strong>Priority:</strong> ${currentComplaint.priority}<br>
+                            <strong>Description:</strong> ${currentComplaint.description}<br><br>
+                            Our team will respond to you at ${currentComplaint.email}.
+                        `);
+                        
+                        // Also show in the ticket section
+                        ticketDisplay.innerHTML = `
+                            <div class="space-y-2">
+                                <div class="flex justify-between">
+                                    <span class="font-medium">Ticket Number:</span>
+                                    <span>${ticketNumber}</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="font-medium">Status:</span>
+                                    <span class="inline-block px-2 py-1 text-xs font-semibold leading-tight text-yellow-800 bg-yellow-100 rounded-full">Received</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="font-medium">Submitted:</span>
+                                    <span>${new Date().toLocaleString()}</span>
+                                </div>
+                            </div>
+                            <div class="mt-4">
+                                <h3 class="font-medium">Complaint Details:</h3>
+                                <p class="mt-1 text-sm">${currentComplaint.description}</p>
+                            </div>
+                        `;
+                        ticketSection.classList.remove('hidden');
+                        
+                        // Reset for next interaction
+                        chatState = 'initial';
+                        currentComplaint = {};
+                        await addMessage('bot', Would you like to do anything else?<br>1. Submit another complaint<br>2. Check status<br>3. General help);
+                        showQuickReplies([
+                            {text: 'New complaint'},
+                            {text: 'Check status'},
+                            {text: 'General help'}
+                        ]);
+                        break;
+                        
+                    case 'checking_status':
+                        // In a real app, this would check a database
+                        await addMessage('bot', Checking status for ticket ${input}..., true);
+                        await addMessage('bot', Ticket ${input} status: In Progress. Our team is working on it and will update you soon.);
+                        chatState = 'initial';
+                        await addMessage('bot', Would you like to do anything else?<br>1. Submit another complaint<br>2. Check status<br>3. General help);
+                        showQuickReplies([
+                            {text: 'New complaint'},
+                            {text: 'Check status'},
+                            {text: 'General help'}
+                        ]);
+                        break;
+                        
+                    default:
+                        await addMessage('bot', "I'm sorry, something went wrong. Let's start over.");
+                        chatState = 'initial';
+                        await addMessage('bot', "Would you like to:<br>1. Submit a new complaint<br>2. Check status of existing complaint<br>3. Get general help");
+                        showQuickReplies([
+                            {text: 'New complaint'},
+                            {text: 'Check status'},
+                            {text: 'General help'}
+                        ]);
+                }
+            }
+            
+            // Event listeners
+            sendMessage.addEventListener('click', function() {
+                handleUserInput(userInput.value);
+            });
+            
+            userInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    handleUserInput(userInput.value);
+                }
+            });
+            
+            // Form submission
+            complaintForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                // Generate ticket
+                const formData = new FormData(complaintForm);
+                const ticketNumber = 'CMS-' + new Date().getFullYear() + '-' + Math.floor(1000 + Math.random() * 9000);
+                
+                ticketDisplay.innerHTML = `
+                    <div class="space-y-2">
+                        <div class="flex justify-between">
+                            <span class="font-medium">Ticket Number:</span>
+                            <span>${ticketNumber}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="font-medium">Status:</span>
+                            <span class="inline-block px-2 py-1 text-xs font-semibold leading-tight text-yellow-800 bg-yellow-100 rounded-full">Received</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="font-medium">Submitted:</span>
+                            <span>${new Date().toLocaleString()}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="font-medium">Name:</span>
+                            <span>${formData.get('name')}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="font-medium">Category:</span>
+                            <span>${formData.get('category')}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="font-medium">Priority:</span>
+                            <span>${formData.get('priority')}</span>
+                        </div>
+                    </div>
+                    <div class="mt-4">
+                        <h3 class="font-medium">Complaint Details:</h3>
+                        <p class="mt-1 text-sm">${formData.get('description')}</p>
+                    </div>
+                `;
+                
+                ticketSection.classList.remove('hidden');
+                complaintForm.reset();
+                
+                // Add to chat
+                addMessage('bot', You've also submitted a complaint through the form. Here's your ticket: ${ticketNumber});
+                
+                // Also optionally add to ticket history
+                const ticketHistory = document.getElementById('ticketHistory');
+                const newTicket = document.createElement('div');
+                newTicket.className = 'ticket-card bg-gray-50 p-4 rounded-md border border-gray-200';
+                newTicket.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <span class="inline-block px-2 py-1 text-xs font-semibold leading-tight text-yellow-800 bg-yellow-100 rounded-full">Received</span>
+                            <h3 class="mt-1 font-medium text-gray-900">${ticketNumber}</h3>
+                            <p class="text-sm text-gray-600">${formData.get('category')}</p>
+                        </div>
+                        <span class="text-xs text-gray-500">${new Date().toLocaleDateString()}</span>
+                    </div>
+                    <p class="mt-2 text-sm text-gray-700">${formData.get('description').substring(0, 50)}...</p>
+                `;
+                ticketHistory.prepend(newTicket);
+            });
+            
+            // Initial quick replies
+            showQuickReplies([
+                {text: 'New complaint'},
+                {text: 'Check status'},
+                {text: 'General help'}
+            ]);
+        });
+    </script>
+</body>
+</html>
